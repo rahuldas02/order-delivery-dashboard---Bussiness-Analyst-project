@@ -1,0 +1,338 @@
+
+<h2 class="sr-only">Tableau-style Business Analyst Dashboard: Order Delivery Performance across regions, categories, and time periods with interactive filters.</h2>
+
+<style>
+  :root {
+    --navy: #1A2D5A;
+    --teal: #0D7377;
+    --tealL: #14BDCC;
+    --green: #1B8A5A;
+    --amber: #D97706;
+    --red: #C53030;
+    --mint: #02C39A;
+  }
+  .dash-wrap { font-family: var(--font-sans); padding: 0; }
+  .dash-header { background: var(--navy); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-radius: var(--border-radius-lg) var(--border-radius-lg) 0 0; }
+  .dash-header h1 { color: #fff; font-size: 15px; font-weight: 500; margin: 0; }
+  .dash-subtitle { color: #8DB8D0; font-size: 11px; margin: 0; }
+  .filter-bar { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .filter-bar label { font-size: 11px; color: var(--color-text-secondary); margin-right: 4px; }
+  .filter-bar select { font-size: 12px; padding: 3px 6px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; padding: 12px 16px; background: var(--color-background-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .kpi-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 12px; }
+  .kpi-label { font-size: 10px; color: var(--color-text-secondary); margin-bottom: 2px; }
+  .kpi-val { font-size: 22px; font-weight: 500; color: var(--color-text-primary); line-height: 1.1; }
+  .kpi-delta { font-size: 10px; margin-top: 2px; }
+  .kpi-up { color: #1B8A5A; } .kpi-down { color: #C53030; }
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 16px; background: var(--color-background-secondary); }
+  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px; }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; font-size: 10px; color: var(--color-text-secondary); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-right: 3px; }
+  .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 16px 12px; background: var(--color-background-secondary); }
+  .table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px; overflow-x: auto; }
+  .table-card table { width: 100%; font-size: 11px; border-collapse: collapse; }
+  .table-card th { font-size: 10px; font-weight: 500; color: var(--color-text-secondary); text-align: left; padding: 4px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .table-card td { padding: 4px 8px; color: var(--color-text-primary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .table-card tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 500; }
+  .badge-green { background: #D1FAE5; color: #065F46; }
+  .badge-red { background: #FEE2E2; color: #991B1B; }
+  .badge-amber { background: #FEF3C7; color: #92400E; }
+  .footer-bar { background: var(--navy); padding: 6px 16px; border-radius: 0 0 var(--border-radius-lg) var(--border-radius-lg); display: flex; align-items: center; justify-content: space-between; }
+  .footer-bar span { font-size: 10px; color: #8DB8D0; }
+</style>
+
+<div class="dash-wrap">
+  <div class="dash-header">
+    <div>
+      <h1>Order Delivery Performance Dashboard</h1>
+      <p class="dash-subtitle">Business Analyst Portfolio — FY 2024 | Source: Internal OMS & WMS Data</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span style="width:8px;height:8px;border-radius:50%;background:#02C39A;display:inline-block;"></span>
+      <span style="color:#8DB8D0;font-size:11px;">Live</span>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <span style="font-size:11px;font-weight:500;color:var(--color-text-secondary);">Filters:</span>
+    <div><label>Region</label><select id="f-region"><option value="all">All Regions</option><option>North</option><option>South</option><option>East</option><option>West</option></select></div>
+    <div><label>Category</label><select id="f-cat"><option value="all">All Categories</option><option>Electronics</option><option>Clothing</option><option>Furniture</option><option>Groceries</option><option>Books</option></select></div>
+    <div><label>Quarter</label><select id="f-qtr"><option value="all">All Quarters</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></div>
+    <div><label>Carrier</label><select id="f-carrier"><option value="all">All Carriers</option><option>BlueDart</option><option>Delhivery</option><option>FedEx</option><option>DTDC</option></select></div>
+    <button onclick="applyFilters()" style="font-size:11px;padding:3px 10px;background:var(--navy);color:#fff;border:none;border-radius:var(--border-radius-md);cursor:pointer;">Apply</button>
+    <button onclick="resetFilters()" style="font-size:11px;padding:3px 10px;cursor:pointer;">Reset</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Total Orders</div><div class="kpi-val" id="k-orders">—</div><div class="kpi-delta kpi-up" id="k-orders-d">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">On-Time Delivery %</div><div class="kpi-val" id="k-otd">—</div><div class="kpi-delta" id="k-otd-d">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Avg. Cycle Time</div><div class="kpi-val" id="k-cycle">—</div><div class="kpi-delta" id="k-cycle-d">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Error Rate %</div><div class="kpi-val" id="k-error">—</div><div class="kpi-delta" id="k-error-d">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Revenue (₹ Lakh)</div><div class="kpi-val" id="k-rev">—</div><div class="kpi-delta kpi-up" id="k-rev-d">—</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Monthly Order Volume & OTD Rate</div>
+      <div class="legend"><span><span class="leg-dot" style="background:#1A2D5A"></span>Orders</span><span><span class="leg-dot" style="background:#14BDCC"></span>OTD %</span></div>
+      <div style="position:relative;height:180px;"><canvas id="c-monthly" role="img" aria-label="Monthly order volume and on-time delivery rate trend over 12 months.">Monthly trend data for orders and OTD rate.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Orders by Region</div>
+      <div class="legend"><span><span class="leg-dot" style="background:#0D7377"></span>Delivered</span><span><span class="leg-dot" style="background:#C53030"></span>Delayed</span></div>
+      <div style="position:relative;height:180px;"><canvas id="c-region" role="img" aria-label="Stacked bar chart showing delivered vs delayed orders by region.">Region breakdown: delivered vs delayed orders.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Category-wise Revenue Share</div>
+      <div class="legend" id="leg-donut"></div>
+      <div style="position:relative;height:180px;"><canvas id="c-donut" role="img" aria-label="Donut chart showing revenue share by product category.">Revenue by category.</canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Cycle Time by Carrier (days)</div>
+      <div class="legend"><span><span class="leg-dot" style="background:#D97706"></span>Avg cycle time</span></div>
+      <div style="position:relative;height:180px;"><canvas id="c-carrier" role="img" aria-label="Horizontal bar chart of average delivery cycle time per carrier.">Carrier cycle time comparison.</canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Quarterly KPI Trend — OTD %, Error Rate %, Efficiency Score</div>
+      <div class="legend"><span><span class="leg-dot" style="background:#1B8A5A"></span>OTD %</span><span><span class="leg-dot" style="background:#C53030"></span>Error Rate %</span><span><span class="leg-dot" style="background:#14BDCC"></span>Efficiency</span></div>
+      <div style="position:relative;height:180px;"><canvas id="c-kpi" role="img" aria-label="Line chart showing quarterly OTD, error rate, and efficiency score trends.">Quarterly KPI performance trend.</canvas></div>
+    </div>
+  </div>
+
+  <div class="bottom-row">
+    <div class="table-card">
+      <div class="chart-title">Top 10 Orders Detail</div>
+      <table>
+        <thead><tr><th>Order ID</th><th>Region</th><th>Category</th><th>Carrier</th><th>Cycle</th><th>Status</th></tr></thead>
+        <tbody id="t-orders"></tbody>
+      </table>
+    </div>
+    <div class="table-card">
+      <div class="chart-title">Gap Analysis Summary</div>
+      <table>
+        <thead><tr><th>Gap Area</th><th>Current</th><th>Target</th><th>Priority</th></tr></thead>
+        <tbody id="t-gap"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <span id="f-count">Showing all records</span>
+    <span>Last updated: Apr 2024 | BA Portfolio Project</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const regions = ['North','South','East','West'];
+const categories = ['Electronics','Clothing','Furniture','Groceries','Books'];
+const carriers = ['BlueDart','Delhivery','FedEx','DTDC'];
+const statuses = ['Delivered','Delayed','In Transit','Returned'];
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const quarters = ['Q1','Q1','Q1','Q2','Q2','Q2','Q3','Q3','Q3','Q4','Q4','Q4'];
+
+function rnd(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function rndF(a,b,d=1){ return parseFloat((Math.random()*(b-a)+a).toFixed(d)); }
+
+let rawData = [];
+let seed = 42;
+function seededRng(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+function srnd(a,b){ return Math.floor(seededRng()*(b-a+1))+a; }
+function srndF(a,b,d=1){ return parseFloat((seededRng()*(b-a)+a).toFixed(d)); }
+
+for(let i=0;i<500;i++){
+  const m = srnd(0,11);
+  const reg = regions[srnd(0,3)];
+  const cat = categories[srnd(0,4)];
+  const carr = carriers[srnd(0,3)];
+  const cycleBase = {BlueDart:2.8,Delhivery:3.6,FedEx:2.4,DTDC:4.1}[carr];
+  const cycle = srndF(cycleBase-0.8,cycleBase+1.2,1);
+  const otd = cycle<=3.5;
+  const error = seededRng()<0.08;
+  const rev = srnd(800,18000);
+  rawData.push({ id:'ORD'+String(10000+i), month:m, qtr:quarters[m], region:reg, category:cat, carrier:carr, cycle, otd, error, revenue:rev, status: error?'Returned': otd?'Delivered':'Delayed' });
+}
+
+let filtered = [...rawData];
+
+const COLORS = { North:'#1A2D5A', South:'#0D7377', East:'#1B8A5A', West:'#D97706', Electronics:'#1A2D5A', Clothing:'#0D7377', Furniture:'#D97706', Groceries:'#1B8A5A', Books:'#C53030' };
+const CAT_COLORS = ['#1A2D5A','#0D7377','#D97706','#1B8A5A','#C53030'];
+
+let charts = {};
+
+function applyFilters(){
+  const r = document.getElementById('f-region').value;
+  const c = document.getElementById('f-cat').value;
+  const q = document.getElementById('f-qtr').value;
+  const ca = document.getElementById('f-carrier').value;
+  filtered = rawData.filter(d=>
+    (r==='all'||d.region===r)&&
+    (c==='all'||d.category===c)&&
+    (q==='all'||d.qtr===q)&&
+    (ca==='all'||d.carrier===ca)
+  );
+  renderAll();
+}
+
+function resetFilters(){
+  ['f-region','f-cat','f-qtr','f-carrier'].forEach(id=>document.getElementById(id).value='all');
+  filtered=[...rawData]; renderAll();
+}
+
+function renderKPIs(){
+  const n = filtered.length;
+  const otdPct = Math.round(filtered.filter(d=>d.otd).length/n*100);
+  const avgCycle = (filtered.reduce((s,d)=>s+d.cycle,0)/n).toFixed(1);
+  const errPct = (filtered.filter(d=>d.error).length/n*100).toFixed(1);
+  const rev = (filtered.reduce((s,d)=>s+d.revenue,0)/100000).toFixed(1);
+
+  document.getElementById('k-orders').textContent = n.toLocaleString();
+  document.getElementById('k-orders-d').textContent = '↑ 12% vs last year';
+  document.getElementById('k-orders-d').className = 'kpi-delta kpi-up';
+
+  document.getElementById('k-otd').textContent = otdPct+'%';
+  document.getElementById('k-otd-d').textContent = otdPct>=75?'↑ On track':'↓ Below target (80%)';
+  document.getElementById('k-otd-d').className = 'kpi-delta '+(otdPct>=75?'kpi-up':'kpi-down');
+
+  document.getElementById('k-cycle').textContent = avgCycle+' d';
+  document.getElementById('k-cycle-d').textContent = avgCycle<=3.5?'↓ Within target':'↑ Above target';
+  document.getElementById('k-cycle-d').className = 'kpi-delta '+(avgCycle<=3.5?'kpi-up':'kpi-down');
+
+  document.getElementById('k-error').textContent = errPct+'%';
+  document.getElementById('k-error-d').textContent = errPct<=5?'↓ Good':'↑ Needs attention';
+  document.getElementById('k-error-d').className = 'kpi-delta '+(errPct<=5?'kpi-up':'kpi-down');
+
+  document.getElementById('k-rev').textContent = '₹'+rev+'L';
+  document.getElementById('k-rev-d').textContent = '↑ 8.3% growth';
+  document.getElementById('k-rev-d').className = 'kpi-delta kpi-up';
+
+  document.getElementById('f-count').textContent = 'Showing '+n.toLocaleString()+' of '+rawData.length+' records';
+}
+
+function destroyChart(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+
+function renderMonthly(){
+  destroyChart('monthly');
+  const mOrders = months.map((_,m)=>filtered.filter(d=>d.month===m).length);
+  const mOtd = months.map((_,m)=>{
+    const sub = filtered.filter(d=>d.month===m);
+    return sub.length?Math.round(sub.filter(d=>d.otd).length/sub.length*100):0;
+  });
+  charts['monthly'] = new Chart(document.getElementById('c-monthly'),{
+    type:'bar',
+    data:{ labels:months, datasets:[
+      { type:'bar', label:'Orders', data:mOrders, backgroundColor:'#1A2D5A', yAxisID:'y', borderRadius:2 },
+      { type:'line', label:'OTD %', data:mOtd, borderColor:'#14BDCC', backgroundColor:'rgba(20,189,204,0.08)', yAxisID:'y1', tension:0.4, pointRadius:3, pointBackgroundColor:'#14BDCC', borderWidth:2 }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:9},maxRotation:0,autoSkip:false}}, y:{position:'left',ticks:{font:{size:9}},grid:{display:false}}, y1:{position:'right',min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'},grid:{drawOnChartArea:false}} }
+    }
+  });
+}
+
+function renderRegion(){
+  destroyChart('region');
+  const rDel = regions.map(r=>filtered.filter(d=>d.region===r&&d.otd).length);
+  const rDly = regions.map(r=>filtered.filter(d=>d.region===r&&!d.otd).length);
+  charts['region'] = new Chart(document.getElementById('c-region'),{
+    type:'bar',
+    data:{ labels:regions, datasets:[
+      { label:'Delivered', data:rDel, backgroundColor:'#0D7377', borderRadius:2, stack:'s' },
+      { label:'Delayed', data:rDly, backgroundColor:'#C53030', borderRadius:2, stack:'s' }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:10}}}, y:{ticks:{font:{size:9}}} }
+    }
+  });
+}
+
+function renderDonut(){
+  destroyChart('donut');
+  const cRev = categories.map(c=>Math.round(filtered.filter(d=>d.category===c).reduce((s,d)=>s+d.revenue,0)/1000));
+  const total = cRev.reduce((a,b)=>a+b,0);
+  document.getElementById('leg-donut').innerHTML = categories.map((c,i)=>`<span><span class="leg-dot" style="background:${CAT_COLORS[i]}"></span>${c} ${total?Math.round(cRev[i]/total*100):0}%</span>`).join('');
+  charts['donut'] = new Chart(document.getElementById('c-donut'),{
+    type:'doughnut',
+    data:{ labels:categories, datasets:[{ data:cRev, backgroundColor:CAT_COLORS, hoverOffset:4, borderWidth:2, borderColor:'var(--color-background-primary)' }]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, cutout:'60%' }
+  });
+}
+
+function renderCarrier(){
+  destroyChart('carrier');
+  const cCycle = carriers.map(c=>{ const sub=filtered.filter(d=>d.carrier===c); return sub.length?parseFloat((sub.reduce((s,d)=>s+d.cycle,0)/sub.length).toFixed(1)):0; });
+  charts['carrier'] = new Chart(document.getElementById('c-carrier'),{
+    type:'bar',
+    data:{ labels:carriers, datasets:[{ label:'Avg Cycle (days)', data:cCycle, backgroundColor:['#1A2D5A','#0D7377','#1B8A5A','#D97706'], borderRadius:3 }]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{min:0,max:6,ticks:{font:{size:9},callback:v=>v+'d'}}, y:{ticks:{font:{size:10}}} }
+    }
+  });
+}
+
+function renderKPITrend(){
+  destroyChart('kpi');
+  const qts = ['Q1','Q2','Q3','Q4'];
+  const qOtd = qts.map(q=>{ const s=filtered.filter(d=>d.qtr===q); return s.length?Math.round(s.filter(d=>d.otd).length/s.length*100):0; });
+  const qErr = qts.map(q=>{ const s=filtered.filter(d=>d.qtr===q); return s.length?parseFloat((s.filter(d=>d.error).length/s.length*100).toFixed(1)):0; });
+  const qEff = qts.map(q=>{ const s=filtered.filter(d=>d.qtr===q); if(!s.length)return 0; const otdW=0.5,cycleW=0.3,errW=0.2; const avgC=s.reduce((a,d)=>a+d.cycle,0)/s.length; const otdP=s.filter(d=>d.otd).length/s.length*100; const errP=s.filter(d=>d.error).length/s.length*100; return Math.round(otdP*otdW+(100-avgC/6*100)*cycleW+(100-errP)*errW); });
+  charts['kpi'] = new Chart(document.getElementById('c-kpi'),{
+    type:'line',
+    data:{ labels:qts, datasets:[
+      { label:'OTD %', data:qOtd, borderColor:'#1B8A5A', backgroundColor:'rgba(27,138,90,0.07)', tension:0.4, pointRadius:5, pointBackgroundColor:'#1B8A5A', borderWidth:2, borderDash:[] },
+      { label:'Error Rate %', data:qErr, borderColor:'#C53030', backgroundColor:'rgba(197,48,48,0.06)', tension:0.4, pointRadius:5, pointBackgroundColor:'#C53030', borderWidth:2, borderDash:[4,3] },
+      { label:'Efficiency', data:qEff, borderColor:'#14BDCC', backgroundColor:'rgba(20,189,204,0.06)', tension:0.4, pointRadius:5, pointBackgroundColor:'#14BDCC', borderWidth:2, borderDash:[2,2] }
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{font:{size:11}}}, y:{min:0,max:100,ticks:{font:{size:9},callback:v=>v+'%'}} }
+    }
+  });
+}
+
+function renderTable(){
+  const rows = filtered.slice(0,10);
+  const colors = {Delivered:'badge-green',Delayed:'badge-red',Returned:'badge-red','In Transit':'badge-amber'};
+  document.getElementById('t-orders').innerHTML = rows.map(r=>`
+    <tr>
+      <td style="font-family:var(--font-mono);font-size:10px">${r.id}</td>
+      <td>${r.region}</td>
+      <td>${r.category}</td>
+      <td>${r.carrier}</td>
+      <td>${r.cycle}d</td>
+      <td><span class="badge ${colors[r.status]}">${r.status}</span></td>
+    </tr>`).join('');
+}
+
+function renderGap(){
+  const gaps = [
+    ['Inventory Sync','Manual batch','Real-time API','HIGH','badge-red'],
+    ['Order Verification','4.2 hr manual','Auto <15 min','HIGH','badge-red'],
+    ['Carrier Selection','Manual assign','Score algorithm','MED','badge-amber'],
+    ['Notifications','Manual email','Auto SMS+email','MED','badge-amber'],
+    ['Reporting','Weekly Excel','Daily dashboard','LOW','badge-green'],
+  ];
+  document.getElementById('t-gap').innerHTML = gaps.map(g=>`
+    <tr>
+      <td style="font-weight:500">${g[0]}</td>
+      <td style="font-size:10px;color:var(--color-text-secondary)">${g[1]}</td>
+      <td style="font-size:10px;color:var(--color-text-secondary)">${g[2]}</td>
+      <td><span class="badge ${g[4]}">${g[3]}</span></td>
+    </tr>`).join('');
+}
+
+function renderAll(){
+  renderKPIs();
+  renderMonthly();
+  renderRegion();
+  renderDonut();
+  renderCarrier();
+  renderKPITrend();
+  renderTable();
+  renderGap();
+}
+
+renderAll();
+</script>
